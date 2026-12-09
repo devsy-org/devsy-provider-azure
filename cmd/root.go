@@ -6,7 +6,6 @@ import (
 	"os/exec"
 
 	"github.com/devsy-org/devsy/logging"
-	"github.com/devsy-org/devsy/logging/redact"
 	"github.com/devsy-org/devsy/pkg/log"
 	"github.com/spf13/cobra"
 	"golang.org/x/crypto/ssh"
@@ -51,7 +50,6 @@ func providerLogConfig() (log.Config, error) {
 		Level:        logging.LevelName(cfg.Level),
 		DefaultLevel: log.LevelInfoName,
 		Format:       string(cfg.Format),
-		Redactor:     redact.New(redact.Options{Environment: os.Environ()}),
 	}, nil
 }
 

@@ -2,24 +2,26 @@ package cmd
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"os"
 	"os/exec"
 	"strings"
 	"testing"
 
-	"github.com/devsy-org/devsy/logging"
 	"github.com/devsy-org/devsy/pkg/log"
 	"github.com/spf13/cobra"
+	"go.uber.org/zap/zapcore"
 )
 
 const (
 	testErrorLevel = "error"
 	testJSONFormat = "json"
 	testTextFormat = "text"
+	testTraceName  = "trace"
+
+	// pkg/log trace level; zap encodes it by number, not by name.
+	testTraceLevel = zapcore.DebugLevel - 1
 )
 
 func TestProviderLogProcess(t *testing.T) {
@@ -34,22 +36,18 @@ func TestProviderLogProcess(t *testing.T) {
 			if _, err := fmt.Fprintln(os.Stdout, "command ran"); err != nil {
 				return err
 			}
-			logger := log.Slog()
+			logger := log.Underlying()
 			for _, entry := range []struct {
-				level   log.Level
+				level   zapcore.Level
 				message string
 			}{
-				{logging.LevelTrace, "trace"},
-				{slog.LevelDebug, "debug"},
-				{slog.LevelInfo, "info"},
-				{slog.LevelWarn, "warn"},
-				{slog.LevelError, testErrorLevel},
+				{testTraceLevel, testTraceName},
+				{zapcore.DebugLevel, "debug"},
+				{zapcore.InfoLevel, "info"},
+				{zapcore.WarnLevel, "warn"},
+				{zapcore.ErrorLevel, testErrorLevel},
 			} {
-				logger.Log(
-					context.Background(),
-					entry.level,
-					entry.message+" "+os.Getenv("AZURE_CLIENT_SECRET"),
-				)
+				logger.Log(entry.level, entry.message+" "+os.Getenv("AZURE_CLIENT_SECRET"))
 			}
 			_ = log.Sync()
 			return nil
@@ -71,7 +69,7 @@ func TestProviderLogging(t *testing.T) {
 		{"warn", "warn,error"},
 		{"info", "info,warn,error"},
 		{"debug", "debug,info,warn,error"},
-		{"trace", "trace,debug,info,warn,error"},
+		{testTraceName, "trace,debug,info,warn,error"},
 		{"TRACE", "trace,debug,info,warn,error"},
 	} {
 		t.Run("level="+tc.level, func(t *testing.T) {
@@ -155,6 +153,9 @@ func providerLogLevels(t *testing.T, output string) []string {
 		}
 		if err := json.Unmarshal([]byte(line), &record); err != nil {
 			t.Fatalf("invalid JSON diagnostic %q: %v", line, err)
+		}
+		if record.Level == testTraceLevel.String() {
+			record.Level = testTraceName
 		}
 		if record.Time == "" || !strings.HasPrefix(record.Message, record.Level+" ") {
 			t.Fatalf("invalid diagnostic: %s", line)
