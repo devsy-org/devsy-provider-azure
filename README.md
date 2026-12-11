@@ -24,7 +24,7 @@ for setup options.
 
 ### Required permissions
 
-The identity running `devsy up`/`create` needs to provision the VM, its
+The identity running `devsy workspace up` needs to provision the VM, its
 networking resources, and a role assignment that lets the VM stop itself
 when the inactivity timer fires. The simplest setup is **Owner** (or
 **Contributor** + **User Access Administrator**) on the target resource
@@ -42,7 +42,7 @@ group. Specifically the provider needs:
 After the initial setup, just use:
 
 ```sh
-devsy up .
+devsy workspace up .
 ```
 
 You'll need to wait for the machine and environment setup.
@@ -69,6 +69,12 @@ Options can be set in `env` or via the CLI:
 devsy provider set-options -o AZURE_IMAGE=Vendor:Offer:SKU:Version
 ```
 
+## Logging
+
+Provider diagnostics are written to stderr as JSON by default. `DEVSY_LOG_LEVEL` selects `error`, `warn`, `info`, `debug`, or `trace`. The standalone default is `info`. Devsy passes its effective log level to the provider. When `DEVSY_LOG_LEVEL` is unset, `DEVSY_DEBUG=true` selects `debug`.
+
+`DEVSY_LOG_FORMAT` accepts `json`, `text`, `plain`, `logfmt`, or `auto`. The `auto` format selects JSON for provider output. Command output and provider protocol data remain on their established streams.
+
 ## Local Development
 
-To build and test the provider locally, use [task](https://taskfile.dev/) `task build:provider:dev`. The provider file is created in `./dist/provider.yaml`.
+To build and test the provider locally, install [mise](https://mise.jdx.dev/) and run `mise install && mise run build:provider:dev`. The provider file is created in `./dist/provider.yaml`.
